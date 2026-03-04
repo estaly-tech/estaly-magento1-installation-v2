@@ -8,34 +8,33 @@ const Estaly = {
     },
 
     async getOffers(variantReferenceIds) {
-        const url = `${this.API_URL}/merchant/offers?reference_ids=${variantReferenceIds}`
-
-        let data = null
-        await fetch(url, { headers: { Authorization: this.API_KEY } })
-            .then((response) => {
-                if(response.ok){
-                    data = response.json();
-                }
-            })
-            .catch((error) => {
-                console.log(error)
-            });
-
-        return data;
+        const url = `${this.API_URL}/merchant/offers?reference_ids=${variantReferenceIds}`;
+        try {
+            const response = await fetch(url, { headers: { Authorization: this.API_KEY } });
+            if (response.ok) {
+                return await response.json();
+            }
+            return null;
+        } catch (error) {
+            console.log(error);
+            return null;
+        }
     },
 }
 
 const PDP = {
     selectedPlanId: null,
 
-    async init({variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl, mainWebsiteUrl}) {
+    async init({variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl}) {
         if (!variantReferenceId) {
             return
         }
 
+        this.selectedPlanId = null;
+
         const data = await Estaly.getOffers(variantReferenceId);
 
-        if (data == undefined && data == null) {
+        if (data == undefined || data == null) {
             return;
         }
 
@@ -52,7 +51,7 @@ const PDP = {
 
         await this.insertPlans(plans, planDetailsUrl);
         this.fillButtonsMarketing(data.marketing.buttons);
-        this.initButtons(combinationReferenceId, addToCartButtonClass, websiteUrl, mainWebsiteUrl);
+        this.initButtons(combinationReferenceId, addToCartButtonClass, websiteUrl);
         this.displayButtons();
 
         if(modalFeatureEnabled){
@@ -90,7 +89,7 @@ const PDP = {
         }
     },
 
-    initButtons(variantReferenceId, addToCartButtonClass, websiteUrl, mainWebsiteUrl) {
+    initButtons(variantReferenceId, addToCartButtonClass, websiteUrl) {
         const offerButtons = document.querySelectorAll(".estaly-offer-button");
         const termsDiv = document.getElementsByClassName("estaly-terms-and-conditions")[0];
         offerButtons.forEach((offerButton) => {
@@ -107,13 +106,19 @@ const PDP = {
         })
 
         const learnMoreButton = document.querySelector(".estaly-link-buttons");
-        learnMoreButton.addEventListener("click", () => {
-            PdpModal.openModal(false);
-        })
+        if (learnMoreButton._estalyHandler) {
+            learnMoreButton.removeEventListener("click", learnMoreButton._estalyHandler);
+        }
+        learnMoreButton._estalyHandler = () => PdpModal.openModal(false);
+        learnMoreButton.addEventListener("click", learnMoreButton._estalyHandler);
 
         const addToCartButton = document.getElementsByClassName(addToCartButtonClass)[0];
         addToCartButton.estalyVariantSelected = variantReferenceId;
-        addToCartButton.addEventListener("click", (evt) => this.addOfferToCart(evt, websiteUrl, mainWebsiteUrl));
+        if (addToCartButton._estalyHandler) {
+            addToCartButton.removeEventListener("click", addToCartButton._estalyHandler);
+        }
+        addToCartButton._estalyHandler = (evt) => this.addOfferToCart(evt, websiteUrl);
+        addToCartButton.addEventListener("click", addToCartButton._estalyHandler);
     },
 
     displayButtons() {
@@ -123,16 +128,20 @@ const PDP = {
         }
     },
 
-    async insertPlans(plans, planDetailsUrl) {
+    insertPlans(plans, planDetailsUrl) {
         if (plans.length === 0) {
             return
         }
 
         const pdpOfferings = document.getElementsByClassName("estaly-pdp-offering")[0];
-
         const offerButtonGroupComponent = pdpOfferings.getElementsByClassName("estaly-button-group")[0];
 
-        if (plans.length > 0 && plans.length === 1) {
+        // Clear previous buttons and terms div before inserting new ones
+        offerButtonGroupComponent.innerHTML = '';
+        const existingTermsDiv = document.querySelector('.estaly-terms-and-conditions');
+        if (existingTermsDiv) existingTermsDiv.remove();
+
+        if (plans.length === 1) {
             PDP.createUniqOfferButton(offerButtonGroupComponent, plans[0])
         } else {
             plans.forEach((plan) => {
@@ -214,14 +223,14 @@ const PDP = {
         infoLink.setAttribute('target', '_blank');
         infoLink.style.textDecoration = 'underline';
         infoLink.style.color = '#647259';
-        infoLink.innerText = 'fiche d’information';
+        infoLink.innerText = "fiche d’information";
     
         // Insert the text and the links into termsDiv
-        termsDiv.innerHTML = 'En souscrivant ce contrat, vous acceptez les ';
+        termsDiv.appendChild(document.createTextNode('En souscrivant ce contrat, vous acceptez les '));
         termsDiv.appendChild(termsLink);
-        termsDiv.innerHTML += ' et la ';
+        termsDiv.appendChild(document.createTextNode(' et la '));
         termsDiv.appendChild(infoLink);
-        termsDiv.innerHTML += '.';
+        termsDiv.appendChild(document.createTextNode('.'));
     
         // Get the estaly-learn-more div
         const learnMoreDiv = document.querySelector('.estaly-learn-more');
@@ -232,20 +241,22 @@ const PDP = {
         return termsDiv;
     },
 
-    addOfferToCart(evt, websiteUrl, mainWebsiteUrl) {
+    addOfferToCart(evt, websiteUrl) {
         const variantReferenceId = evt.currentTarget.estalyVariantSelected;
-        offerButtonActive = document.querySelector(".estaly-offer-button.active")
+        const offerButtonActive = document.querySelector(".estaly-offer-button.active")
         if (offerButtonActive !== null) {
             const selectedPlanId = offerButtonActive.dataset.planVariantId;
-            Magento1.addOfferToCart(selectedPlanId, variantReferenceId, websiteUrl, mainWebsiteUrl);
+            Magento1.addOfferToCart(selectedPlanId, variantReferenceId, websiteUrl);
         }
     },
 
     async updateEstalyWidget(variantSelectedId, addToCartButtonClass){
 
-        var setButtons = document.querySelector(".estaly-pdp-offering").css("display") == "none";
+        const setButtons = document.querySelector(".estaly-pdp-offering").style.display === "none";
 
         const data = await Estaly.getOffers(variantSelectedId);
+
+        if (!data) return;
 
         const combinationReferenceId = data.variantReferenceId;
         const offers = data.offers;
@@ -271,16 +282,16 @@ const PDP = {
 }
 
 const PdpModal = {
-    selectedOfferId: null,
     initialized: false,
 
     initModal({afterAddToCartCallback}, variantReferenceId, data) {
         this.fillModalMarketing(data.marketing.modal);
 
-        const closeModalButton = document.querySelector(".estaly-modal-dialog .estaly-close")
-        closeModalButton.addEventListener("click", this.closeModal)
-
-        this.initialized = true;
+        if (!this.initialized) {
+            const closeModalButton = document.querySelector(".estaly-modal-dialog .estaly-close")
+            closeModalButton.addEventListener("click", this.closeModal)
+            this.initialized = true;
+        }
     },
 
     fillModalMarketing(modalMarketingDetails) {
@@ -323,14 +334,13 @@ const PdpModal = {
 
 
 const Magento1 = {
-    fetchOptionIdUrl: '<?php echo $fetchOptionIdUrl; ?>',
+    fetchOptionIdUrl: "",
 
-    async getOptionIdFromProductId(productId, mainWebsiteUrl) {
+    async getOptionIdFromProductId(productId) {
         return new Promise((resolve, reject) => {
             jQuery.ajax({
-                url: `${mainWebsiteUrl}/estalymodule/productoptions/fetchOptionId/?productId=${productId}`,
+                url: `${this.fetchOptionIdUrl}?productId=${productId}`,
                 type: 'GET',
-                data: { productId: productId },
                 dataType: 'json',
                 success: function(data) {
                     if (data.success && data.optionId) {
@@ -346,9 +356,9 @@ const Magento1 = {
         });
     },
 
-    async addOfferToCart(productId, variantReferenceId, websiteUrl, mainWebsiteUrl) {
+    async addOfferToCart(productId, variantReferenceId, websiteUrl) {
         try {
-            const optionId = await this.getOptionIdFromProductId(productId, mainWebsiteUrl);
+            const optionId = await this.getOptionIdFromProductId(productId);
 
             if (!optionId) return;  // Si optionId est null ou undefined, arrêtez l'exécution ici
 

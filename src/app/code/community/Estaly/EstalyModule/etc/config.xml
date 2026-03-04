@@ -3,22 +3,38 @@
     <default>
         <estalymodule>
             <settings>
-                <estalyApiUrl>https://195c-2a04-cec0-11fb-af2-19ef-11c5-bf9a-5c26.ngrok-free.app</estalyApiUrl>
+                <!-- Base URL of the Estaly API. Example: https://api.estaly.co -->
+                <estalyApiUrl></estalyApiUrl>
+
+                <!-- Set to true to enable the protection plan modal on product pages -->
                 <modalFeatureEnabled>true</modalFeatureEnabled>
-                <cssScriptLink>https://estaly-tech.github.io/scripts/magento/estaly-magento-local.css</cssScriptLink>
-                <addToCartButtonClass>button btn-cart</addToCartButtonClass>
+
+                <!-- URL of the Estaly CSS stylesheet to inject on product pages.
+                     Example: https://estaly-tech.github.io/scripts/magento/estaly-magento.css -->
+                <cssScriptLink></cssScriptLink>
+
+                <!-- CSS class of the "Add to cart" button in your theme.
+                     Example: add-to-cart, btn-cart -->
+                <addToCartButtonClass>add-to-cart</addToCartButtonClass>
+
+                <!-- Per-website configuration. Duplicate the block below for each website scope.
+                     The node name must match the website code prefixed with "website_"
+                     (e.g. <website_1> for website with ID 1). -->
                 <websites>
                     <website_1>
-                        <estalyApiKey>Bearer r_Dr_2kw11dHSHMh6-A0MQ</estalyApiKey>
-                        <estalyStoreId>120</estalyStoreId>
-                        <websiteUrl>http://localhost/magento1</websiteUrl>
+                        <!-- Private API key provided by Estaly — used server-side only (order & product sync). Never exposed to frontend. Format: Bearer <your_private_api_key> -->
+                        <estalyApiKey></estalyApiKey>
+
+                        <!-- Public API key provided by Estaly — used client-side to fetch protection plan offers. Safe to expose in frontend HTML. -->
+                        <estalyPublicApiKey></estalyPublicApiKey>
+
+                        <!-- Store identifier provided by Estaly for this website -->
+                        <estalyStoreId></estalyStoreId>
+
+                        <!-- Public base URL of this Magento website.
+                             Example: https://www.mystore.com -->
+                        <websiteUrl></websiteUrl>
                     </website_1>
-                    <website_4>
-                        <estalyApiKey>Bearer 9tCSSMAoxR2-YPSK950PWQ</estalyApiKey>
-                        <estalyStoreId>121</estalyStoreId>
-                        <websiteUrl>http://localhost/magento1/store2</websiteUrl>
-                    </website_4>
-                    <!-- ... add more website configurations here ... -->
                 </websites>
             </settings>
         </estalymodule>
@@ -29,6 +45,11 @@
         </Estaly_EstalyModule>
     </modules>
     <global>
+        <helpers>
+            <estalymodule>
+                <class>Estaly_EstalyModule_Helper</class>
+            </estalymodule>
+        </helpers>
         <models>
             <estalymodule>
                 <class>Estaly_EstalyModule_Model</class>

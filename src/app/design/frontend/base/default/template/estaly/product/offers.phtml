@@ -11,12 +11,8 @@ $cssScriptLink = Mage::getStoreConfig('estalymodule/settings/cssScriptLink');
 $addToCartButtonClass = Mage::getStoreConfig('estalymodule/settings/addToCartButtonClass');
 
 $websiteId = Mage::app()->getWebsite()->getId();
-$estalyApiKey = Mage::getStoreConfig('estalymodule/settings/websites/website_'.$websiteId.'/estalyApiKey');
-$estalyStoreId = Mage::getStoreConfig('estalymodule/settings/websites/website_'.$websiteId.'/estalyStoreId');
+$estalyApiKey = Mage::getStoreConfig('estalymodule/settings/websites/website_'.$websiteId.'/estalyPublicApiKey');
 $websiteUrl = Mage::getStoreConfig('estalymodule/settings/websites/website_'.$websiteId.'/websiteUrl');
-
-$defaultStore = Mage::app()->getWebsite()->getDefaultStore();
-$mainWebsiteUrl = $defaultStore->getBaseUrl(Mage_Core_Model_Store::URL_TYPE_WEB, true);
 ?>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -54,7 +50,7 @@ $mainWebsiteUrl = $defaultStore->getBaseUrl(Mage_Core_Model_Store::URL_TYPE_WEB,
                 <div class="estaly-logo-container">
                     <img width="53" height="55" class="estaly-logo" src="https://estaly-docs.s3.eu-west-3.amazonaws.com/logos/Logo_Estaly+-+Badge.png">
                     <img width="17" height="17" class="estaly-plus" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGcgc3Ryb2tlPSIjMDkwNjM3IiBzdHJva2Utd2lkdGg9IjEuOTU5IiBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNNy4yMDQgMS4zMjd2MTEuMTAxTTEuNjU0IDYuODc3aDExLjEiLz4KICA8L2c+Cjwvc3ZnPgo=">
-                    <img width="" height="" class="estaly-merchant-logo" src="https://cdn.shopify.com/s/files/1/0606/9252/9326/files/LogoLoewiLettres_300x.png?v=1643276271">
+                    <img width="" height="" class="estaly-merchant-logo" src="">
                 </div>
 
                 <h2 class="estaly-subheading">
@@ -77,24 +73,20 @@ $mainWebsiteUrl = $defaultStore->getBaseUrl(Mage_Core_Model_Store::URL_TYPE_WEB,
     </div>
 </div>
 
-<script async>
+<script>
     const estalyApiUrl = '<?php echo $estalyApiUrl; ?>';
-
     const estalyApiKey = '<?php echo $estalyApiKey; ?>';
-    const estalyStoreId = '<?php echo $estalyStoreId; ?>';
-
     const websiteUrl = '<?php echo $websiteUrl; ?>';
-
-    const mainWebsiteUrl = '<?php echo $mainWebsiteUrl; ?>';
-
     const modalFeatureEnabled = <?php echo $modalFeatureEnabled ? 'true' : 'false'; ?>;
     const addToCartButtonClass = '<?php echo $addToCartButtonClass; ?>';
+    const fetchOptionIdUrl = '<?php echo $fetchOptionIdUrl; ?>';
 
     document.addEventListener("DOMContentLoaded", async function () {
         setTimeout(async function () {
             Estaly.init(estalyApiUrl, estalyApiKey);
+            Magento1.fetchOptionIdUrl = fetchOptionIdUrl;
             const variantReferenceId = <?= json_encode($productId) ?>;
-            await PDP.init({ variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl, mainWebsiteUrl });
+            await PDP.init({ variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl });
         }, 200);
     });
 
@@ -144,7 +136,7 @@ $mainWebsiteUrl = $defaultStore->getBaseUrl(Mage_Core_Model_Store::URL_TYPE_WEB,
 
                     const addToCartButtonClass = '<?php echo $addToCartButtonClass; ?>';
                     const modalFeatureEnabled = <?php echo $modalFeatureEnabled ? 'true' : 'false'; ?>;
-                    await PDP.init({ variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl, mainWebsiteUrl});
+                    await PDP.init({ variantReferenceId, addToCartButtonClass, modalFeatureEnabled, websiteUrl });
                 }, 200);
             });
         }

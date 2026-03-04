@@ -11,9 +11,9 @@ class Estaly_EstalyModule_ProductOptionsController extends Mage_Core_Controller_
 
         try {
             // Récupération de l'ID du produit depuis les paramètres de la requête
-            $productId = $this->getRequest()->getParam('productId');
+            $productId = (int) $this->getRequest()->getParam('productId');
 
-            if ($productId) {
+            if ($productId > 0) {
                 $product = Mage::getModel('catalog/product')->load($productId);
                 $options = $product->getOptions();
 
